@@ -474,11 +474,10 @@ FfxSurfaceFormat ffxGetSurfaceFormatDX12(DXGI_FORMAT format)
         case DXGI_FORMAT_R16G16_TYPELESS:
         case (DXGI_FORMAT_R16G16_FLOAT):
             return FFX_SURFACE_FORMAT_R16G16_FLOAT;
-        //case DXGI_FORMAT_R16G16_UNORM:
-        case (DXGI_FORMAT_R16G16_UINT):
+        case DXGI_FORMAT_R16G16_UINT:
             return FFX_SURFACE_FORMAT_R16G16_UINT;
-        //case DXGI_FORMAT_R16G16_SNORM
-        //case DXGI_FORMAT_R16G16_SINT 
+        case DXGI_FORMAT_R16G16_SINT:
+            return FFX_SURFACE_FORMAT_R16G16_SINT;
 
         //case DXGI_FORMAT_R32_SINT:
         case DXGI_FORMAT_R32_UINT:
@@ -2077,17 +2076,20 @@ FfxErrorCode CreatePipelineDX12(
                 dx12RootParameters[currentRangeIndex].DescriptorTable.pDescriptorRanges = &dx12Ranges[currentRangeIndex];
             }
 
-            // Setup root constants as push constants for dx12
-            FFX_ASSERT(pipelineDescription->rootConstantBufferCount <= FFX_MAX_NUM_CONST_BUFFERS);
-            size_t   rootConstantsSize = pipelineDescription->rootConstantBufferCount;
-            uint32_t rootConstants[FFX_MAX_NUM_CONST_BUFFERS];
-
-            for (uint32_t currentRootConstantIndex = 0; currentRootConstantIndex < pipelineDescription->rootConstantBufferCount; ++currentRootConstantIndex)
+            // Setup root CBVs (ensure every CBV register reflected in the shader blob is covered,
+            // e.g. FSR3.1 shading_change_pyramid binds cbSPD at b1 while reporting rootConstantBufferCount=1)
+            uint32_t cbvRegisterCount = pipelineDescription->rootConstantBufferCount;
+            for (uint32_t cbIndex = 0; cbIndex < shaderBlob.cbvCount; ++cbIndex)
             {
-                rootConstants[currentRootConstantIndex] = pipelineDescription->rootConstants[currentRootConstantIndex].size;
+                const uint32_t requiredCount = shaderBlob.boundConstantBuffers[cbIndex] + shaderBlob.boundConstantBufferCounts[cbIndex];
+                if (requiredCount > cbvRegisterCount)
+                {
+                    cbvRegisterCount = requiredCount;
+                }
             }
+            FFX_ASSERT(cbvRegisterCount <= FFX_MAX_NUM_CONST_BUFFERS);
 
-            for (int32_t currentRootConstantIndex = 0; currentRootConstantIndex < (int32_t)pipelineDescription->rootConstantBufferCount;
+            for (uint32_t currentRootConstantIndex = 0; currentRootConstantIndex < cbvRegisterCount;
                  currentRootConstantIndex++)
             {
                 FFX_ASSERT(currentRootParameterIndex < maximumRootParameters);

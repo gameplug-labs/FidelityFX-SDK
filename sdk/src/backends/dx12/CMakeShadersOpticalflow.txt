@@ -23,7 +23,7 @@ set(OPTICALFLOW_BASE_ARGS
     -reflection -deps=gcc -DFFX_GPU=1)
 
 set(OPTICALFLOW_DX12_BASE_ARGS
-    -E CS -Wno-for-redefinition -Wno-ambig-lit-shift -DFFX_HLSL=1)
+    -E CS -Wno-for-redefinition -Wno-ambig-lit-shift -DFFX_HLSL=1 -DFFX_WAVE=1)
 
 set(OPTICALFLOW_PERMUTATION_ARGS
 	-DFFX_OPTICALFLOW_OPTION_HDR_COLOR_INPUT={0,1}
